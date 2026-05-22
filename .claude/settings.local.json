@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc *)",
+      "Bash(npx vite *)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:www.npmjs.com)",
+      "Bash(curl -fsSL \"https://registry.npmjs.org/html2pdf-skia/latest\")",
+      "Bash(curl -fsSL \"https://registry.npmjs.org/@rollerbird/canvaskit-wasm-pdf\")",
+      "Bash(npm install *)",
+      "Bash(npm uninstall *)",
+      "Bash(grep -nA 15 \"containsPoint\\(point\\)\" \"D:\\\\webstormprojects\\\\test-task-pixi-skia\\\\node_modules\\\\@pixi\\\\graphics\\\\lib\\\\Graphics.js\")"
+    ]
+  }
+}

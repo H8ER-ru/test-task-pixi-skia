@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pixi.js + Skia demo
 
-## Getting Started
+Тестовое задание: рендер `PIXI.Container` через Skia (CanvasKit) с экспортом в **векторный** PDF.
 
-First, run the development server:
+Две канвы рисуют одну и ту же Pixi-сцену:
+- **левая** — нативный рендер Pixi (canvas-режим, `forceCanvas: true`)
+- **правая** — наш `SkiaRenderer` поверх CanvasKit WebAssembly
+
+PDF, который скачивается по кнопке, сгенерирован Skia PDF-бэкендом — содержит реальные векторные команды (`m`, `l`, `re`, `S`), а не растровое изображение.
+
+## Запуск
+
+Требования: **Node.js ≥ 18**, `npm`.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Vite поднимет дев-сервер на `http://localhost:5173` (порт указан в логе).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Прочие команды
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build      # production-сборка в dist/
+npm run preview    # локальный просмотр продакшен-сборки
+npx tsc --noEmit   # тип-чек без эмита
+```
 
-## Learn More
+## Что внутри
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+├── main.tsx              React bootstrap
+├── App.tsx               Сборка UI: 2 канвы + панель кнопок
+├── pixiApp.ts            Исходная сцена из ТЗ (g1, g2, g3, g4, subContainer)
+├── canvasKit.ts          Синглтон-загрузчик CanvasKit WASM
+├── SkiaRenderer.ts       ❤ Рендер PIXI.Container на Skia-канву
+├── pdfExport.ts          Экспорт в векторный PDF через Skia PDF backend
+├── skiaCanvasEvents.ts   Маршрутизация pointerdown/up DOM → Pixi-листенеры
+├── hitTest.ts            Топологический hit-test по дереву Pixi
+└── randomShape.ts        Фабрика случайных фигур для кнопки Add
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## UI
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Add random shape** — создаёт `PIXI.Graphics` (rect / ellipse / circle / line) со случайными цветом, позицией, поворотом и масштабом. Появляется одновременно на обеих канвасах.
+- **Reset** — удаляет все добавленные кнопкой фигуры. Исходная сцена (g1–g4) остаётся.
+- **Export PDF** — рисует текущее состояние в `scene.pdf` и скачивает. Открой и зумни на 1000% — линии остаются чёткими.
 
-## Deploy on Vercel
+## События
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`g1.pointerdown` и `g2.pointerup` (из ТЗ) срабатывают **на обеих канвасах**:
+- На Pixi-канве — через нативный `EventSystem` из `@pixi/events`.
+- На Skia-канве — через наш `bindSkiaCanvasEvents`: DOM-событие → hit-test по сцене → `obj.emit(type, syntheticEvent)`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Сообщения выводятся в консоль браузера.
+
+## Архитектурные заметки
+
+### CanvasKit и PDF
+
+Официальный `canvaskit-wasm` собирается с `skia_enable_pdf=false`, поэтому в нём нет ни `MakePDFDocument`, ни `beginPage/endPage`. В качестве PDF-капабельного билда используется `@rollerbird/canvaskit-wasm-pdf 0.1.3` — community-сборка Skia с включённым PDF-бэкендом. Тарбол лежит в `vendor/` и подключён через `file:`-зависимость, чтобы проект собирался без сети после первичного `npm install`.
+
+В этом билде есть рассинхрон обёртки и embind-биндинга: JS-шим не проставляет внутреннее поле `_rootTag`, если ему не передали `rootTag`, а биндинг его требует. Лечится одной строкой в `pdfExport.ts` — `metadata._rootTag = null`.
+
+### Геометрия Pixi → Skia
+
+`SkiaRenderer` обходит `Container.children`, для каждого узла делает `canvas.save() → applyLocalTransform() → drawNode() → recurse children → canvas.restore()`. Порядок локального трансформа — `T(position) · R(rotation) · S(scale) · K(skew) · T(-pivot)` — точно повторяет формулу Pixi.
+
+Для `PIXI.Graphics` достаём данные из внутреннего `g.geometry.graphicsData[]`. По типу шейпа (SHAPES enum: POLY/RECT/CIRC/ELIP/RREC) строим `SkPath`, потом красим в два прохода: fill + stroke.
+
+Для `PIXI.Sprite` берём `texture.baseTexture.resource.source` (`HTMLImageElement` / canvas), скармливаем в `kit.MakeImageFromCanvasImageSource`, кешируем в `WeakMap<BaseTexture, SkImage>`.
+
+`Paint`, `Path`, `Image` и `Document` — это ручки на wasm-кучу. После использования вызываем `.delete()`, иначе утечка в линейной памяти Skia.
+
+### Hit-test
+
+В `hitTest.ts` рекурсия обходит дерево в обратном порядке (визуально верхний ребёнок первым). Для самого hit-test'а используется `obj.containsPoint(worldPoint)` из Pixi — он сам делает `worldTransform.applyInverse(point)` и тестирует против реальных шейпов, а не AABB.
+
+Линии (`Polygon` с `closeStroke=false`) не кликабельны: у линии нулевая площадь, point-in-polygon вернёт `false`. Это известное ограничение, общее с самим Pixi.
+
+## Версии
+
+| Что              | Версия                          |
+|------------------|---------------------------------|
+| pixi.js-legacy   | ^7.2.4                          |
+| CanvasKit (PDF)  | @rollerbird/canvaskit-wasm-pdf 0.1.3 |
+| Vite             | ^6.0.11                         |
+| React            | ^19.0.0                         |
+| TypeScript       | ^5.7.2                          |
