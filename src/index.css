@@ -13,3 +13,32 @@ body {
   background: #1a1a2e;
   color: #e0e0e0;
 }
+
+.app-container {
+  padding: 2rem;
+  font-family: system-ui, sans-serif;
+}
+
+.controls {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.shape-count {
+  color: #666;
+  margin-left: 0.5rem;
+}
+
+.canvas-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+
+.canvas-item canvas {
+  border: 1px solid #ccc;
+}

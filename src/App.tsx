@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import * as PIXI from 'pixi.js-legacy';
+import { Graphics } from 'pixi.js-legacy';
 import { downloadContainerAsPdf } from './pdfExport';
 import { isDynamic, makeRandomShape } from './randomShape';
 import { usePixiScene } from './hooks/usePixiScene';
@@ -30,7 +30,7 @@ export default function App() {
     for (const child of [...container.children]) {
       if (isDynamic(child)) {
         container.removeChild(child);
-        if (child instanceof PIXI.Graphics) child.destroy();
+        if (child instanceof Graphics) child.destroy();
       }
     }
     redrawRef.current?.();
@@ -60,28 +60,28 @@ export default function App() {
   }, []);
 
   return (
-    <div style={{ padding: '2rem', fontFamily: 'system-ui, sans-serif' }}>
+    <div className="app-container">
       <h1>Pixi.js + Skia Demo</h1>
 
-      <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+      <div className="controls">
         <button onClick={onAddShape} disabled={!ready}>Add random shape</button>
         <button onClick={onReset} disabled={!ready || shapeCount === 0}>Reset</button>
         <button onClick={onExport} disabled={!ready || exporting}>
           {exporting ? 'Exporting…' : 'Export PDF'}
         </button>
-        <span style={{ color: '#666', marginLeft: '0.5rem' }}>
+        <span className="shape-count">
           {ready ? `Added shapes: ${shapeCount}` : 'Loading CanvasKit…'}
         </span>
       </div>
 
-      <div style={{ display: 'flex', gap: '2rem', marginTop: '1.5rem' }}>
-        <div>
+      <div className="canvas-wrapper">
+        <div className="canvas-item">
           <h3>Pixi Canvas (forceCanvas: true)</h3>
-          <canvas ref={pixiCanvasRef} width={CANVAS_W} height={CANVAS_H} style={{ border: '1px solid #ccc' }} />
+          <canvas ref={pixiCanvasRef} width={CANVAS_W} height={CANVAS_H} />
         </div>
-        <div>
+        <div className="canvas-item">
           <h3>Skia Canvas</h3>
-          <canvas ref={skiaCanvasRef} width={CANVAS_W} height={CANVAS_H} style={{ border: '1px solid #ccc' }} />
+          <canvas ref={skiaCanvasRef} width={CANVAS_W} height={CANVAS_H} />
         </div>
       </div>
     </div>

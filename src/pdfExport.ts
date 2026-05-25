@@ -1,4 +1,4 @@
-import type * as PIXI from 'pixi.js-legacy';
+import type { Container } from 'pixi.js-legacy';
 import type { CanvasKit, PDFMetadata } from '@rollerbird/canvaskit-wasm-pdf';
 import { SkiaRenderer } from './SkiaRenderer';
 
@@ -11,7 +11,7 @@ export interface PdfExportOptions {
 
 export function exportContainerToPdf(
   kit: CanvasKit,
-  container: PIXI.Container,
+  container: Container,
   opts: PdfExportOptions = {},
 ): Uint8Array {
   const width = opts.width ?? 595;
@@ -24,7 +24,6 @@ export function exportContainerToPdf(
   };
 
   // Workaround: @rollerbird/canvaskit-wasm-pdf 0.1.3 shim requires _rootTag on the
-  // metadata object even when not supplied — the underlying embind binding will throw otherwise.
   (metadata as PDFMetadata & { _rootTag: null })._rootTag = null;
 
   const doc = kit.MakePDFDocument(metadata);
@@ -43,7 +42,7 @@ export function exportContainerToPdf(
 
 export function downloadContainerAsPdf(
   kit: CanvasKit,
-  container: PIXI.Container,
+  container: Container,
   filename = 'scene.pdf',
   opts?: PdfExportOptions,
 ): void {

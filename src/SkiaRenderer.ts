@@ -1,4 +1,17 @@
-import * as PIXI from 'pixi.js-legacy';
+import {
+  BaseTexture,
+  Circle,
+  Ellipse,
+  GraphicsData,
+  Polygon,
+  Rectangle,
+  RoundedRectangle,
+  SHAPES,
+  Sprite,
+  Container,
+  DisplayObject,
+  Graphics
+} from 'pixi.js-legacy';
 import type {
   Canvas as SkCanvas,
   CanvasKit,
@@ -9,13 +22,13 @@ import type {
 
 export class SkiaRenderer {
   private readonly kit: CanvasKit;
-  private readonly imageCache = new WeakMap<PIXI.BaseTexture, SkImage>();
+  private readonly imageCache = new WeakMap<BaseTexture, SkImage>();
 
   constructor(kit: CanvasKit) {
     this.kit = kit;
   }
 
-  render(canvas: SkCanvas, root: PIXI.Container, clearColor?: number): void {
+  render(canvas: SkCanvas, root: Container, clearColor?: number): void {
     if (clearColor !== undefined) {
       canvas.clear(this.colorOf(clearColor, 1));
     }
@@ -24,7 +37,7 @@ export class SkiaRenderer {
 
   dispose(): void {}
 
-  private renderNode(canvas: SkCanvas, obj: PIXI.DisplayObject, parentAlpha: number): void {
+  private renderNode(canvas: SkCanvas, obj: DisplayObject, parentAlpha: number): void {
     if (!obj.visible || obj.alpha <= 0) return;
 
     const worldAlpha = parentAlpha * obj.alpha;
@@ -32,13 +45,13 @@ export class SkiaRenderer {
     canvas.save();
     this.applyLocalTransform(canvas, obj);
 
-    if (obj instanceof PIXI.Graphics) {
+    if (obj instanceof Graphics) {
       this.drawGraphics(canvas, obj, worldAlpha);
-    } else if (obj instanceof PIXI.Sprite) {
+    } else if (obj instanceof Sprite) {
       this.drawSprite(canvas, obj, worldAlpha);
     }
 
-    if (obj instanceof PIXI.Container) {
+    if (obj instanceof Container) {
       for (const child of obj.children) {
         this.renderNode(canvas, child, worldAlpha);
       }
@@ -47,12 +60,12 @@ export class SkiaRenderer {
     canvas.restore();
   }
 
-  private applyLocalTransform(canvas: SkCanvas, obj: PIXI.DisplayObject): void {
+  private applyLocalTransform(canvas: SkCanvas, obj: DisplayObject): void {
     const m = obj.transform.localTransform;
     canvas.concat([m.a, m.c, m.tx, m.b, m.d, m.ty, 0, 0, 1]);
   }
 
-  private drawGraphics(canvas: SkCanvas, g: PIXI.Graphics, worldAlpha: number): void {
+  private drawGraphics(canvas: SkCanvas, g: Graphics, worldAlpha: number): void {
     for (const d of g.geometry.graphicsData) {
       const path = this.buildPath(d);
       if (!path) continue;
@@ -76,33 +89,33 @@ export class SkiaRenderer {
     }
   }
 
-  private buildPath(d: PIXI.GraphicsData): SkPath | null {
+  private buildPath(d: GraphicsData): SkPath | null {
     const path = new this.kit.Path();
     switch (d.type as number) {
-      case 1: { // RECT
-        const r = d.shape as PIXI.Rectangle;
+      case SHAPES.RECT: {
+        const r = d.shape as Rectangle;
         path.addRect(this.kit.XYWHRect(r.x, r.y, r.width, r.height));
         return path;
       }
-      case 2: { // CIRC
-        const c = d.shape as PIXI.Circle;
+      case SHAPES.CIRC: {
+        const c = d.shape as Circle;
         path.addCircle(c.x, c.y, c.radius);
         return path;
       }
-      case 3: { // ELIP
-        const e = d.shape as PIXI.Ellipse;
+      case SHAPES.ELIP: {
+        const e = d.shape as Ellipse;
         path.addOval(this.kit.LTRBRect(e.x - e.width, e.y - e.height, e.x + e.width, e.y + e.height));
         return path;
       }
-      case 4: { // RREC
-        const rr = d.shape as PIXI.RoundedRectangle;
+      case SHAPES.RREC: {
+        const rr = d.shape as RoundedRectangle;
         path.addRRect(
           this.kit.RRectXY(this.kit.XYWHRect(rr.x, rr.y, rr.width, rr.height), rr.radius, rr.radius),
         );
         return path;
       }
-      case 0: { // POLY
-        const poly = d.shape as PIXI.Polygon;
+      case SHAPES.POLY: {
+        const poly = d.shape as Polygon;
         const pts = poly.points;
         if (pts.length < 2) {
           path.delete();
@@ -121,7 +134,7 @@ export class SkiaRenderer {
     }
   }
 
-  private drawSprite(canvas: SkCanvas, sprite: PIXI.Sprite, worldAlpha: number): void {
+  private drawSprite(canvas: SkCanvas, sprite: Sprite, worldAlpha: number): void {
     const img = this.imageFromTexture(sprite.texture.baseTexture);
     if (!img) return;
 
@@ -143,7 +156,7 @@ export class SkiaRenderer {
     paint.delete();
   }
 
-  private imageFromTexture(base: PIXI.BaseTexture): SkImage | null {
+  private imageFromTexture(base: BaseTexture): SkImage | null {
     const cached = this.imageCache.get(base);
     if (cached) return cached;
 

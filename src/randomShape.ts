@@ -1,4 +1,4 @@
-import * as PIXI from 'pixi.js-legacy';
+import { DisplayObject, Graphics } from 'pixi.js-legacy';
 import { CANVAS_W, CANVAS_H } from './constants';
 
 const PALETTE = [
@@ -24,8 +24,8 @@ function pickKind(): ShapeKind {
   return 'line';
 }
 
-export function makeRandomShape(): PIXI.Graphics {
-  const g = new PIXI.Graphics();
+export function makeRandomShape(): Graphics {
+  const g = new Graphics();
   const kind = pickKind();
   const color = pickColor();
 
@@ -60,11 +60,11 @@ export function makeRandomShape(): PIXI.Graphics {
   const s = rand(0.7, 1.4);
   g.scale.set(s, s);
 
-  (g as PIXI.Graphics & { __dynamic?: boolean }).__dynamic = true;
+  (g as Graphics & { __dynamic?: boolean }).__dynamic = true;
 
   return g;
 }
 
-export function isDynamic(obj: PIXI.DisplayObject): boolean {
+export function isDynamic(obj: DisplayObject): boolean {
   return (obj as { __dynamic?: boolean }).__dynamic === true;
 }

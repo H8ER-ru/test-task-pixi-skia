@@ -1,45 +1,84 @@
-import * as PIXI from 'pixi.js-legacy';
+import { Application, Container, Graphics, TextStyle, Text } from 'pixi.js-legacy';
 import { CANVAS_W, CANVAS_H, BG_COLOR } from './constants';
+import { drawRectCorners } from "./utils";
 
 export function createPixiScene(canvas: HTMLCanvasElement) {
-  const app = new PIXI.Application({
+  const app = new Application({
     view: canvas,
     width: CANVAS_W,
     height: CANVAS_H,
     backgroundColor: BG_COLOR,
     forceCanvas: true,
     antialias: true,
+  })
+
+  const mainContainer = new Container();
+
+  const logo = new Graphics();
+  logo.beginFill(0xF08246);
+
+  const elementHeight = 36;
+  const elementWidth = 115;
+  const radius = elementHeight / 2;
+  const gap = 11;
+
+  const stripeX = -elementWidth / 2;
+  const diagCorners = { tl: true, br: true };
+  const antiDiagCorners = { tr: true, bl: true };
+
+  drawRectCorners({
+    graphics: logo,
+    x: stripeX,
+    y: -(elementHeight * 1.5 + gap),
+    width: elementWidth,
+    height: elementHeight,
+    radius,
+    corners: diagCorners,
+  });
+  drawRectCorners({
+    graphics: logo,
+    x: stripeX,
+    y: -elementHeight / 2,
+    width: elementWidth,
+    height: elementHeight,
+    radius,
+    corners: antiDiagCorners,
+  });
+  drawRectCorners({
+    graphics: logo,
+    x: stripeX,
+    y: elementHeight / 2 + gap,
+    width: elementWidth,
+    height: elementHeight,
+    radius,
+    corners: diagCorners,
   });
 
-  const mainContainer = new PIXI.Container();
-  const subContainer = new PIXI.Container();
-  const g1 = new PIXI.Graphics();
-  const g2 = new PIXI.Graphics();
-  const g3 = new PIXI.Graphics();
-  const g4 = new PIXI.Graphics();
+  logo.endFill();
+  logo.angle = -45;
+  logo.eventMode = 'static';
+  logo.cursor = 'pointer';
+  logo.on('pointerdown', () => console.log('Logo pointerdown!'));
 
-  g1.beginFill('#ff0000').drawEllipse(0, 0, 200, 100).endFill();
-  g1.position.set(200, 100);
-  g1.angle = 30;
-  g1.eventMode = 'static';
-  g1.on('pointerdown', () => console.log('g1 pointerdown!'));
+  const textStyle = new TextStyle({
+    fontFamily: ['Arial', 'sans-serif'],
+    fontSize: 90,
+    fill: '#2c2c2c',
+    fontWeight: 'bold',
+    letterSpacing: -1,
+  });
 
-  g2.beginFill('#0000ff').drawRect(-50, -75, 100, 150).endFill();
-  g2.position.set(120, 60);
-  g2.angle = 15;
-  g2.scale.set(1.5, 1.7);
-  g2.eventMode = 'static';
-  g2.on('pointerup', () => console.log('g2 pointerup!'));
+  const text = new Text('эсборд', textStyle);
+  text.anchor.set(0, 0.5);
+  text.position.set(100, 0);
+  text.eventMode = 'static';
+  text.cursor = 'pointer';
+  text.on('pointerup', () => console.log('Text pointerup!'));
 
-  g3.lineStyle(10, '#ffffff', 1).moveTo(0, 0).lineTo(150, 100);
-  g3.angle = -20;
+  mainContainer.addChild(logo, text);
 
-  g4.lineStyle(10, '#ffff00', 1).moveTo(0, 70).lineTo(150, -30);
-  g4.angle = 20;
+  mainContainer.position.set(CANVAS_W / 2 - mainContainer.width / 2, CANVAS_H / 2);
 
-  subContainer.position.set(75, 50);
-  subContainer.addChild(g3, g4);
-  mainContainer.addChild(subContainer, g1, g2);
   app.stage.addChild(mainContainer);
 
   return { app, mainContainer };

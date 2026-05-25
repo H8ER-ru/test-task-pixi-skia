@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { RefObject, MutableRefObject } from 'react';
-import * as PIXI from 'pixi.js-legacy';
+import type { RefObject } from 'react';
+import { Container } from 'pixi.js-legacy';
 import type { CanvasKit } from '@rollerbird/canvaskit-wasm-pdf';
 import { getCanvasKit } from '../canvasKit';
 import { SkiaRenderer } from '../SkiaRenderer';
@@ -8,8 +8,8 @@ import { BG_COLOR } from '../constants';
 
 export function useSkiaSurface(
   skiaCanvasRef: RefObject<HTMLCanvasElement | null>,
-  mainContainerRef: MutableRefObject<PIXI.Container | null>,
-): { kitRef: MutableRefObject<CanvasKit | null>; redrawRef: MutableRefObject<(() => void) | null>; ready: boolean } {
+  mainContainerRef: RefObject<Container | null>,
+): { kitRef: RefObject<CanvasKit | null>; redrawRef: RefObject<(() => void) | null>; ready: boolean } {
   const kitRef = useRef<CanvasKit | null>(null);
   const redrawRef = useRef<(() => void) | null>(null);
   const [ready, setReady] = useState(false);

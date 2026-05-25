@@ -1,14 +1,14 @@
 import { useEffect, useRef } from 'react';
-import type { RefObject, MutableRefObject } from 'react';
-import * as PIXI from 'pixi.js-legacy';
+import type { RefObject } from 'react';
+import { Container } from 'pixi.js-legacy';
 import { createPixiScene } from '../pixiApp';
 import { bindSkiaCanvasEvents } from '../skiaCanvasEvents';
 
 export function usePixiScene(
   pixiCanvasRef: RefObject<HTMLCanvasElement | null>,
   skiaCanvasRef: RefObject<HTMLCanvasElement | null>,
-): MutableRefObject<PIXI.Container | null> {
-  const mainContainerRef = useRef<PIXI.Container | null>(null);
+): RefObject<Container | null> {
+  const mainContainerRef = useRef<Container | null>(null);
 
   useEffect(() => {
     const pixiCanvas = pixiCanvasRef.current;

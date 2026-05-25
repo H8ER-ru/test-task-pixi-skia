@@ -1,16 +1,16 @@
-import * as PIXI from 'pixi.js-legacy';
+import { DisplayObject, Point, Container } from 'pixi.js-legacy';
 import { hitTest } from './hitTest';
 
 type PointerKind = 'pointerdown' | 'pointerup';
 
 function makeSyntheticEvent(
   kind: PointerKind,
-  target: PIXI.DisplayObject,
+  target: DisplayObject,
   globalX: number,
   globalY: number,
   nativeEvent: PointerEvent,
 ) {
-  const global = new PIXI.Point(globalX, globalY);
+  const global = new Point(globalX, globalY);
   return {
     type: kind,
     target,
@@ -34,7 +34,7 @@ function canvasCoords(canvas: HTMLCanvasElement, e: PointerEvent): { x: number; 
 
 export function bindSkiaCanvasEvents(
   canvas: HTMLCanvasElement,
-  root: PIXI.Container,
+  root: Container,
 ): () => void {
   const handle = (kind: PointerKind) => (e: PointerEvent) => {
     const { x, y } = canvasCoords(canvas, e);
